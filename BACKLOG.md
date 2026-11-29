@@ -64,6 +64,7 @@ Merge, reorder, and rotate PDFs in the browser with pdf-lib. Nothing is uploaded
 
 ## Done
 
+- **Amortization trade-off.** The payment result compares this amortization with 25 years when it is longer, or with five years more when that length is allowed, and otherwise with five years less. It shows the other payment, the difference each period, and the interest difference over the full amortization.
 - **Variable-rate trigger rate.** Near renewal, the calculator shows the annual rate where the regular payment only covers interest, how many points that sits above the current rate, and the same figure on the balance at renewal.
 - **Increase each payment.** Add dollars to every regular payment to see the new payment, how much sooner the mortgage is paid off, and the interest saved. Deep link `tp`.
 - **Compare another rate.** Under At renewal, enter another lender's rate to see its payment, the difference per period, and the interest difference over the term and the full amortization. Deep link `or`.

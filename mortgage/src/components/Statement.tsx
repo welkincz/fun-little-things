@@ -23,6 +23,7 @@ import {
   type PrepayOrInvest,
 } from "../lib/mortgage/lump";
 import { compareRates } from "../lib/mortgage/compare";
+import { amortTradeoff, amortTradeoffCopy, formatAmortTradeoff, type AmortTradeoff } from "../lib/mortgage/tradeoff";
 import { loanToValue, minDownPayment } from "../lib/mortgage/down";
 import { mortgagePayment, type FrequencyId } from "../lib/mortgage/payment";
 import { formatPaymentTopUp, paymentTopUp } from "../lib/mortgage/topup";
@@ -160,6 +161,19 @@ function topUpLine(input: CalculatorInput, result: Scenario): string | null {
   return savings ? formatPaymentTopUp(savings) : null;
 }
 
+function AmortTradeoffLine({ trade }: { trade: AmortTradeoff }) {
+  const copy = amortTradeoffCopy(trade);
+  return (
+    <p className="sooner" data-testid="amort-tradeoff">
+      {copy.lead}
+      <span data-testid="amort-alt-payment">{copy.payment}</span>
+      {copy.mid}
+      <span data-testid="amort-interest-delta">{copy.interest}</span>
+      {copy.end}
+    </p>
+  );
+}
+
 function SoonerLine({ text }: { text: string }) {
   const dot = text.indexOf(" · ");
   const lead = dot === -1 ? text : `${text.slice(0, dot)} ·`;
@@ -191,12 +205,12 @@ export function ResultHero({
   const affix = frequencyAffix(input.frequency);
   const line = breakdownLine(result);
   const sooner = accelerationLine(input, result);
+  const trade = result.blocked || result.payment == null ? null : amortTradeoff(input);
+  const tradeText = trade ? formatAmortTradeoff(trade) : null;
   const spoken =
     result.payment == null
       ? "Payment unavailable"
-      : sooner
-        ? `${formatCAD(result.payment)} ${affix.hero}. ${sooner}`
-        : `${formatCAD(result.payment)} ${affix.hero}`;
+      : `${formatCAD(result.payment)} ${affix.hero}${sooner ? `. ${sooner}` : ""}${tradeText ? `. ${tradeText}` : ""}`;
   const [live, setLive] = useState(spoken);
   const extra = EXTRA_FREQUENCY[input.frequency];
   const options = FREQUENCIES.some((item) => item.id === input.frequency)
@@ -240,6 +254,7 @@ export function ResultHero({
         </p>
       ) : null}
       {sooner ? <SoonerLine text={sooner} /> : null}
+      {trade ? <AmortTradeoffLine trade={trade} /> : null}
       <Segmented
         label="Payment frequency"
         name="frequency"
@@ -1061,7 +1076,7 @@ function CompareAnotherRate({
               </li>
               <li>
                 <span>Interest difference over the full amortization</span>
-                <strong data-testid="amort-interest-delta">{formatDelta(compared.amortInterestDelta)}</strong>
+                <strong data-testid="compare-amort-interest-delta">{formatDelta(compared.amortInterestDelta)}</strong>
               </li>
             </ul>
             <p>Same principal, amortization, frequency, and compounding. A minus means the other rate costs less.</p>
