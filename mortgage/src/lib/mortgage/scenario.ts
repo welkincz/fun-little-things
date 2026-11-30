@@ -64,6 +64,44 @@ export type CalculatorInput = {
 
 export type BlockCode = "price" | "down-min" | "down-high" | "not-insurable";
 
+export type CashLine = { label: string; amount: number };
+
+export function cashNeededToClose(parts: {
+  downPayment: number;
+  premium: number;
+  payPremiumInCash: boolean;
+  pst: number;
+  ontarioTax: number;
+  ontarioRebate: number;
+  torontoTax: number;
+  torontoRebate: number;
+  otherClosing: number;
+  location: LocationId;
+}): { lines: CashLine[]; total: number } {
+  const lines: CashLine[] = [{ label: "Down payment", amount: parts.downPayment }];
+  if (parts.payPremiumInCash && parts.premium > 0) {
+    lines.push({ label: "Insurance premium", amount: parts.premium });
+  }
+  if (parts.pst > 0) {
+    lines.push({ label: "Ontario sales tax on the premium", amount: parts.pst });
+  }
+  if (parts.location !== "ot") {
+    lines.push({
+      label: parts.ontarioRebate > 0 ? "Ontario land transfer tax, after rebate" : "Ontario land transfer tax",
+      amount: parts.ontarioTax - parts.ontarioRebate,
+    });
+  }
+  if (parts.location === "to") {
+    lines.push({
+      label: parts.torontoRebate > 0 ? "Toronto land transfer tax, after rebate" : "Toronto land transfer tax",
+      amount: parts.torontoTax - parts.torontoRebate,
+    });
+  }
+  lines.push({ label: "Other closing costs", amount: parts.otherClosing });
+  const total = roundCents(lines.reduce((sum, item) => sum + item.amount, 0));
+  return { lines, total };
+}
+
 export type Scenario = {
   blocked: BlockCode | null;
   minimumDown: number;
@@ -95,6 +133,7 @@ export type Scenario = {
   torontoTax: number;
   torontoRebate: number;
   otherClosing: number;
+  cashLines: CashLine[];
   cashToClose: number | null;
   renewal: RenewalQuote[] | null;
   years: YearRow[];
@@ -173,6 +212,7 @@ function empty(blocked: BlockCode, minimumDown: number): Scenario {
     torontoTax: 0,
     torontoRebate: 0,
     otherClosing: 0,
+    cashLines: [],
     cashToClose: null,
     renewal: null,
     years: [],
@@ -236,14 +276,18 @@ export function calculate(input: CalculatorInput): Scenario {
   const pst = pstOnPremium(premium, input.location);
   const loan = input.payPremiumInCash ? baseLoan : roundCents(baseLoan + premium);
   const otherClosing = input.otherClosing ?? 0;
-  const cashToClose = roundCents(
-    input.downPayment +
-      pst +
-      (ontarioTax - ontRebate) +
-      (torontoTax - torRebate) +
-      otherClosing +
-      (input.payPremiumInCash ? premium : 0),
-  );
+  const cash = cashNeededToClose({
+    downPayment: input.downPayment,
+    premium,
+    payPremiumInCash: input.payPremiumInCash,
+    pst,
+    ontarioTax,
+    ontarioRebate: ontRebate,
+    torontoTax,
+    torontoRebate: torRebate,
+    otherClosing,
+    location: input.location,
+  });
 
   const annual = input.ratePercent / 100;
   const compounding: Compounding =
@@ -320,7 +364,8 @@ export function calculate(input: CalculatorInput): Scenario {
     torontoTax,
     torontoRebate: torRebate,
     otherClosing,
-    cashToClose,
+    cashLines: cash.lines,
+    cashToClose: cash.total,
     renewal,
     years,
     chart,

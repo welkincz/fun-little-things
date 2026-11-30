@@ -594,38 +594,12 @@ function CashToClose({
         ) : (
           <>
             <ul className="stats">
-              <li>
-                <span>Down payment</span>
-                <strong>{formatCAD(input.downPayment)}</strong>
-              </li>
-              {input.payPremiumInCash && result.premium > 0 ? (
-                <li>
-                  <span>Insurance premium</span>
-                  <strong>{formatCAD(result.premium)}</strong>
+              {result.cashLines.map((item) => (
+                <li key={item.label}>
+                  <span>{item.label}</span>
+                  <strong>{formatCAD(item.amount)}</strong>
                 </li>
-              ) : null}
-              {result.pst > 0 ? (
-                <li>
-                  <span>Ontario sales tax on the premium</span>
-                  <strong>{formatCAD(result.pst)}</strong>
-                </li>
-              ) : null}
-              {input.location !== "ot" ? (
-                <li>
-                  <span>Ontario land transfer tax</span>
-                  <strong>{formatCAD(result.ontarioTax - result.ontarioRebate)}</strong>
-                </li>
-              ) : null}
-              {input.location === "to" ? (
-                <li>
-                  <span>Toronto land transfer tax</span>
-                  <strong>{formatCAD(result.torontoTax - result.torontoRebate)}</strong>
-                </li>
-              ) : null}
-              <li>
-                <span>Other closing costs</span>
-                <strong>{formatCAD(result.otherClosing)}</strong>
-              </li>
+              ))}
             </ul>
             <p className="cash-total" data-testid="cash-to-close">
               <span>Cash to close</span>
